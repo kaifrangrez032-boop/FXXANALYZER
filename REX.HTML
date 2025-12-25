@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Strategy Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof tailwind !== 'undefined') {
+                tailwind.config = {
+                    theme: {
+                        extend: {
+                            fontFamily: { sans: ['Inter', 'sans-serif'] },
+                            colors: {
+                                'trading-dark': '#07070a',
+                                'trading-card': '#0f0f16',
+                                'trading-accent': '#00ff9d', 
+                                'trading-danger': '#ff4646',
+                                'trading-warn': '#ffcc00',
+                                'trading-info': '#3b82f6'
+                            }
+                        }
+                    }
+                };
+            }
+        });
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+        body { background-color: #07070a; color: #ffffff; overflow-x: hidden; }
+        .glow-border { border: 1px solid rgba(0, 255, 157, 0.1); transition: all 0.3s ease; }
+        .glow-border:hover { border-color: rgba(0, 255, 157, 0.4); box-shadow: 0 0 20px rgba(0, 255, 157, 0.05); }
+        .strategy-card { background: #0f0f16; border: 1px solid #1a1a24; }
+        .ticker-wrap { width: 100%; overflow: hidden; background: #0f0f16; border-top: 1px solid #1a1a24; padding: 10px 0; position: fixed; bottom: 0; left: 0; z-index: 50; }
+        .ticker { display: inline-block; white-space: nowrap; animation: ticker 30s linear infinite; }
+        .ticker-item { display: inline-block; padding: 0 2rem; font-size: 10px; font-weight: 900; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .btn-glow:hover { box-shadow: 0 0 15px rgba(0, 255, 157, 0.3); }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #07070a; }
+        ::-webkit-scrollbar-thumb { background: #1a1a24; border-radius: 10px; }
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 font-sans pb-24 flex items-center justify-center">
+    <div class="w-full max-w-7xl mx-auto space-y-6">
+        
+        <header class="flex flex-col md:flex-row justify-between items-center gap-6 bg-trading-card/50 p-6 md:p-8 rounded-[2rem] border border-white/5 backdrop-blur-md">
+            <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                <h1 class="text-2xl md:text-3xl font-black tracking-tighter text-white uppercase flex items-center gap-2">
+                    <span class="bg-trading-accent text-black px-2 py-0.5 rounded italic">FX</span> STRATEGY
+                </h1>
+                <p class="text-[10px] text-slate-500 font-bold uppercase tracking-[0.3em] mt-1">Global Intelligence Terminal</p>
+            </div>
+            
+            <div class="flex flex-wrap justify-center items-center gap-4 md:gap-8">
+                <div class="text-center md:text-right border-r border-white/10 pr-4 md:pr-8 hidden sm:block">
+                    <p class="text-[9px] text-slate-500 uppercase font-black tracking-widest">Market Time (UTC)</p>
+                    <p id="live-clock" class="text-xl font-mono font-bold text-white tracking-widest">00:00:00</p>
+                </div>
+                <div id="session-tag" class="px-5 py-2.5 rounded-2xl bg-trading-accent/10 text-[10px] font-black tracking-widest uppercase text-trading-accent border border-trading-accent/20">
+                    CONNECTING...
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-4 space-y-4">
+                <div class="strategy-card p-8 rounded-[2.5rem] glow-border shadow-2xl">
+                    <div class="flex items-center justify-between mb-10">
+                        <span class="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em]">Command Center</span>
+                        <span class="w-2 h-2 rounded-full bg-trading-accent animate-pulse"></span>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="text-[10px] uppercase font-bold text-slate-500 mb-3 block ml-1 tracking-widest">Asset Pair</label>
+                            <input type="text" id="pair-input" placeholder="e.g. EUR/USD" 
+                                   class="w-full bg-trading-dark border border-slate-800 rounded-[1.25rem] p-5 text-white font-black text-lg focus:outline-none focus:border-trading-accent transition-all placeholder:text-slate-800 shadow-inner">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button class="py-4 bg-slate-900/30 border border-slate-800 rounded-2xl text-[11px] font-black hover:bg-trading-accent hover:text-black transition-all text-white uppercase tracking-tighter" onclick="setPair('EUR/USD')">EURUSD</button>
+                            <button class="py-4 bg-slate-900/30 border border-slate-800 rounded-2xl text-[11px] font-black hover:bg-trading-accent hover:text-black transition-all text-white uppercase tracking-tighter" onclick="setPair('GBP/USD')">GBPUSD</button>
+                            <button class="py-4 bg-slate-900/30 border border-slate-800 rounded-2xl text-[11px] font-black hover:bg-trading-accent hover:text-black transition-all text-white uppercase tracking-tighter" onclick="setPair('XAU/USD')">GOLD</button>
+                            <button class="py-4 bg-slate-900/30 border border-slate-800 rounded-2xl text-[11px] font-black hover:bg-trading-accent hover:text-black transition-all text-white uppercase tracking-tighter" onclick="setPair('USD/JPY')">USDJPY</button>
+                        </div>
+
+                        <button id="generate-btn" class="btn-glow w-full bg-trading-accent text-black font-black py-6 rounded-3xl mt-4 hover:scale-[1.01] active:scale-[0.98] transition-all uppercase tracking-tighter text-sm">
+                            Run Analysis
+                        </button>
+                    </div>
+                </div>
+
+                <div class="strategy-card p-6 rounded-[2rem] border border-slate-800/50 flex flex-col gap-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                    <div class="flex justify-between items-center">
+                        <span>Search Engine</span>
+                        <span class="text-trading-accent font-black">Connected</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span>Sentiment Analysis</span>
+                        <span class="text-trading-accent font-black">Online</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div id="report-container" class="strategy-card rounded-[3rem] p-6 md:p-12 min-h-[680px] border border-slate-800/50 relative overflow-hidden flex flex-col items-center justify-center">
+                    
+                    <div id="loading-state" class="hidden space-y-10 py-20 text-center w-full">
+                        <div class="relative flex justify-center">
+                            <div class="w-24 h-24 rounded-full border-b-2 border-trading-accent animate-spin"></div>
+                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-trading-accent font-black text-[10px] tracking-widest">AI</div>
+                        </div>
+                        <p class="text-white font-black uppercase tracking-[0.5em] text-xs">Scanning Global Sources...</p>
+                    </div>
+
+                    <div id="initial-state" class="flex flex-col items-center justify-center h-full text-center py-10 w-full">
+                        <div class="relative mb-14">
+                            <div class="absolute inset-0 bg-trading-accent/10 blur-[100px] rounded-full"></div>
+                            <div class="relative w-36 h-36 bg-slate-900/30 rounded-full flex items-center justify-center border border-white/5 shadow-2xl backdrop-blur-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-trading-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="text-4xl font-black text-white mb-6 tracking-tighter uppercase italic leading-none">Market <span class="text-trading-accent">Analyzer</span></h2>
+                        <p class="text-slate-500 max-w-sm text-sm font-semibold leading-relaxed mb-12">Search for any currency pair to get a detailed, simple report based on the latest world news.</p>
+                    </div>
+
+                    <div id="report-output" class="hidden w-full space-y-8 h-full"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ticker-wrap">
+        <div class="ticker">
+            <div class="ticker-item">FXSTREET: LIVE UPDATES</div>
+            <div class="ticker-item">FOREXFACTORY: CALENDAR ACTIVE</div>
+            <div class="ticker-item text-trading-accent">MARKET SENTIMENT: CALCULATING</div>
+            <div class="ticker-item">NEWS SCANNER: ONLINE</div>
+            <div class="ticker-item text-trading-accent">AUTO-PILOT REPORTING: ACTIVE</div>
+        </div>
+    </div>
+
+    <script>
+        // API key provided by user
+        const apiKey = "AIzaSyBlu5uM0l_VW-iMi3WIiXcim74-lMOt59k"; 
+
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.getUTCHours().toString().padStart(2, '0') + ":" + 
+                            now.getUTCMinutes().toString().padStart(2, '0') + ":" + 
+                            now.getUTCSeconds().toString().padStart(2, '0');
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) clockEl.textContent = timeStr;
+            const hours = now.getUTCHours();
+            const tag = document.getElementById('session-tag');
+            if (tag) {
+                if (hours >= 8 && hours < 16) tag.textContent = 'London Session';
+                else if (hours >= 13 && hours < 21) tag.textContent = 'New York Session';
+                else tag.textContent = 'Asian/Off-Peak';
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function setPair(p) { 
+            const input = document.getElementById('pair-input');
+            if(input) input.value = p; 
+        }
+
+        async function generateReport() {
+            const pairInput = document.getElementById('pair-input');
+            const pair = pairInput ? pairInput.value.trim().toUpperCase() : "";
+            if (!pair) return;
+
+            const btn = document.getElementById('generate-btn');
+            const loading = document.getElementById('loading-state');
+            const initial = document.getElementById('initial-state');
+            const output = document.getElementById('report-output');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-pulse">PROCESSING...</span>`;
+            initial.classList.add('hidden');
+            output.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            const modelName = 'gemini-2.5-flash-preview-09-2025';
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `You are a professional but simple market news assistant. Analyze ${pair}. 
+            ALWAYS use "simple English" (easy words only). 
+            ALWAYS use "bullet points" for lists.
+            BE DETAILED: Give at least 6-8 points for news sections.
+            Structure the response exactly as follows:
+            
+            REPORT_HEADER: ${pair} Direction | Score
+            
+            SECTION_NOW:
+            (Write detailed bullet points about why the price is moving right now using the latest news headlines. Explain how each news headline is affecting the price.)
+            
+            SECTION_FUTURE:
+            (Write detailed bullet points about news coming in the next 24-48 hours. Explain what might happen to the price.)
+            
+            SECTION_PLAN:
+            (Write 2 simple sentences on the best trade plan.)
+            
+            METRICS:
+            TREND: (UP/DOWN/SIDEWAYS)
+            CHANCE: (%)
+            RISK: (Low/Medium/High)`;
+
+            try {
+                const fetchWithRetry = async (url, options, retries = 5) => {
+                    for (let i = 0; i < retries; i++) {
+                        try {
+                            const response = await fetch(url, options);
+                            if (response.ok) return response;
+                        } catch (e) {}
+                        await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                    }
+                    throw new Error("Failed after retries");
+                };
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `Search for the absolute latest news headlines for ${pair} from FXStreet, Reuters, and Forex Factory. Provide a high-quality analysis.` }] }],
+                        tools: [{ "google_search": {} }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] }
+                    })
+                });
+
+                const data = await response.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                
+                if (!text || text.length < 50) throw new Error("Empty AI response");
+                
+                renderDetailedReport(text);
+            } catch (err) {
+                console.error(err);
+                output.innerHTML = `
+                    <div class="p-10 text-center space-y-4">
+                        <p class="text-trading-danger font-black uppercase text-xs tracking-widest">Analysis Failed</p>
+                        <p class="text-slate-500 text-sm">Check your API key or connection and try again.</p>
+                    </div>`;
+                output.classList.remove('hidden');
+            } finally {
+                loading.classList.add('hidden');
+                btn.disabled = false;
+                btn.textContent = "Run Analysis";
+            }
+        }
+
+        function renderDetailedReport(text) {
+            const output = document.getElementById('report-output');
+            
+            const trendMatch = text.match(/TREND:\s*(\w+)/i);
+            const trend = trendMatch ? trendMatch[1].toUpperCase() : "WAIT";
+            
+            const chanceMatch = text.match(/CHANCE:\s*(\d+%?)/i);
+            const chance = chanceMatch ? chanceMatch[1] : "70%";
+            
+            const riskMatch = text.match(/RISK:\s*(\w+)/i);
+            const risk = riskMatch ? riskMatch[1].toUpperCase() : "MEDIUM";
+            
+            const headerMatch = text.match(/REPORT_HEADER:\s*(.*)/i);
+            const header = headerMatch ? headerMatch[1] : "MARKET SUMMARY";
+
+            const trendColor = trend === 'UP' ? 'text-trading-accent' : (trend === 'DOWN' ? 'text-trading-danger' : 'text-trading-warn');
+
+            const getSection = (start, end) => {
+                const parts = text.split(start);
+                if (parts.length < 2) return "";
+                const content = parts[1].split(end)[0];
+                return content.trim();
+            };
+
+            const nowContent = getSection("SECTION_NOW:", "SECTION_FUTURE:");
+            const futureContent = getSection("SECTION_FUTURE:", "SECTION_PLAN:");
+            const planContent = getSection("SECTION_PLAN:", "METRICS:");
+
+            const formatList = (str) => {
+                if (!str) return "";
+                return str.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 5)
+                    .map(line => {
+                        const cleanLine = line.replace(/^[-*•\d.]+\s*/, '');
+                        return `
+                            <div class="flex items-start gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 mb-3 group hover:border-white/10 transition-all">
+                                <span class="w-2 h-2 rounded-full bg-trading-accent mt-2 shrink-0 group-hover:scale-125 transition-transform"></span>
+                                <p class="text-sm md:text-base text-slate-300 leading-relaxed">${cleanLine}</p>
+                            </div>
+                        `;
+                    }).join('');
+            };
+
+            output.innerHTML = `
+                <div class="fade-in space-y-10">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-white/5 pb-8 gap-4">
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-[0.4em] ${trendColor} mb-2">${trend} TREND SIGNAL</p>
+                            <h2 class="text-3xl md:text-5xl font-black text-white italic tracking-tighter uppercase">${header}</h2>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] font-black uppercase tracking-[0.4em] text-slate-500">Signal Strength</p>
+                            <p class="text-4xl font-black text-white italic">${chance}</p>
+                        </div>
+                    </div>
+
+                    <section>
+                        <h3 class="text-[11px] font-black uppercase tracking-[0.5em] text-slate-500 mb-6 flex items-center gap-3">
+                            <span class="w-10 h-[1px] bg-slate-800"></span> Live Market Drivers
+                        </h3>
+                        ${formatList(nowContent)}
+                    </section>
+
+                    <section>
+                        <h3 class="text-[11px] font-black uppercase tracking-[0.5em] text-trading-accent mb-6 flex items-center gap-3">
+                            <span class="w-10 h-[1px] bg-trading-accent/20"></span> Projected Impact
+                        </h3>
+                        ${formatList(futureContent)}
+                    </section>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-8 rounded-[2rem] bg-trading-accent/5 border border-trading-accent/10">
+                            <h4 class="text-[10px] font-black uppercase tracking-widest text-trading-accent mb-4">Strategic Plan</h4>
+                            <p class="text-white font-medium leading-relaxed">${planContent.replace(/^[-*•\d.]+\s*/, '') || "Monitoring current price levels for breakout."}</p>
+                        </div>
+                        <div class="p-8 rounded-[2rem] bg-white/5 border border-white/5 flex items-center justify-between">
+                            <div>
+                                <h4 class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Exposure Risk</h4>
+                                <p class="text-2xl font-black text-white uppercase italic">${risk}</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center">
+                                <span class="text-xs font-bold text-slate-500">AI</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            output.classList.remove('hidden');
+            output.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('generate-btn').onclick = generateReport;
+    </script>
+</body>
+</html>
